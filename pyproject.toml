@@ -4,12 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "equity-research-quant-platform"
-version = "0.1.0"
-description = "Point-in-time equity research, valuation and quantitative research platform for Indian equities"
+version = "0.2.0"
+description = "Point-in-time data, factor research and index construction for Indian equities"
 readme = "README.md"
 requires-python = ">=3.11"
 authors = [{ name = "Tanay Malekar" }]
-dependencies = []
+dependencies = [
+  "numpy>=1.26",
+  "pandas>=2.1",
+]
 
 [project.optional-dependencies]
 dev = [
@@ -18,7 +21,6 @@ dev = [
 ]
 
 [project.scripts]
-equity-dcf = "equity_analytics.cli:main"
 equity-data = "equity_analytics.data.__main__:main"
 
 [tool.setuptools.packages.find]

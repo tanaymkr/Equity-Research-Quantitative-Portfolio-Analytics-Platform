@@ -134,7 +134,7 @@ An asterisk (*) marks substituted zeros. Source SQL values are preserved.</p>
 <p>Filters combine with AND; bounds are inclusive. Positions follow the selected metric,
 with company ID breaking ties. This is a financial filter, not a recommendation or factor score.
 CFO less capex is not automatically FCFF. Historical reported Tega figures predate the Molycop
-acquisition; this screen does not use its pro-forma model. Company accounting definitions can differ.</p>
+acquisition. Company accounting definitions can differ.</p>
 </main></body></html>"""
 
 

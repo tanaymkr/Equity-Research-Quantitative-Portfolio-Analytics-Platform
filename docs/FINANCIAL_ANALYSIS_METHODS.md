@@ -89,7 +89,6 @@ named to avoid implying that all reported finance costs are pure interest expens
 
 `cash_flow_after_capex` is not automatically FCFF. Deriving FCFF requires
 appropriate financing/tax adjustments or a NOPAT-based operating approach.
-The existing DCF performs its own FCFF forecast and is not changed here.
 
 The program flags balance-sheet mismatches above the larger of 0.1 money units
 or 0.01% of assets; it also flags inconsistent component totals. These are

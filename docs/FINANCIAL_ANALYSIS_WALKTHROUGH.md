@@ -85,8 +85,8 @@ print(metrics["cash_flow_after_capex"].value)  # 830.0
 
 Net debt is total debt minus cash and equivalents. A negative result denotes
 net cash. `cash_flow_after_capex` is CFO minus capex. Its financing and tax
-classification follows the source cash-flow statement, so it is not automatically
-the unlevered FCFF forecast by our DCF engine.
+classification follows the source cash-flow statement, so it is not
+automatically unlevered free cash flow (FCFF).
 
 ## 6. Follow the Tega example
 
@@ -102,7 +102,7 @@ It explains why a return on equity is unavailable with income statements alone.
 
 `tests/test_financials.py` includes hand-calculated expected values, missing and
 invalid input cases, and an export check. It uses `unittest` and is also collected
-by the existing pytest workflow. The original six DCF tests remain in place.
+by the existing pytest workflow.
 
 Your first exercise: in a temporary copy of the synthetic JSON, change the latest
 EBIT from 1,500 to 1,600. Rerun the model and predict which metrics change. EBIT

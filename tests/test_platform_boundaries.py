@@ -1,26 +1,26 @@
-"""Guard company identity at the Tega statement adapter boundary."""
+"""Guard company identity at the full-statement adapter boundary."""
 
 import json
 from pathlib import Path
 
 import pytest
 
-from equity_analytics.case_studies.tega.financial_history import (
-    financial_history_payload,
-)
 from equity_analytics.financials.io import load_history
 from equity_analytics.financials.models import FinancialDataError
-from equity_analytics.forecasting.inputs import ModelInputError
+from equity_analytics.financials.reported import (
+    ReportedStatementError,
+    financial_history_payload,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_tega_adapter_does_not_relabel_another_company(tmp_path):
+def test_adapter_does_not_relabel_an_unregistered_company(tmp_path):
     payload = json.loads(
         (ROOT / "examples/tega_fy2026_reported_statements.json").read_text()
     )
     payload["company"] = "Another Industrial Company"
-    with pytest.raises(ModelInputError, match="Tega Industries Limited only"):
+    with pytest.raises(ReportedStatementError, match="No ticker is registered"):
         financial_history_payload(payload)
     path = tmp_path / "other_company.json"
     path.write_text(json.dumps(payload))

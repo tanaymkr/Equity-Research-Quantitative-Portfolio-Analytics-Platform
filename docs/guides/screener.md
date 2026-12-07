@@ -45,7 +45,7 @@ inputs are not altered or replaced before calculating ratios.
 - CSV contains one `<metric>_zero_filled` boolean per metric plus reasons.
 - JSON contains the substituted values and a `zero_filled` reason mapping.
 - Genuine calculated/reported zeros are not flagged as substitutions.
-- Source SQL nulls and the existing financial/DCF modules remain unchanged.
+- Source SQL nulls and the financial-analysis module remain unchanged.
 
 A missing debt/equity ratio therefore passes a maximum-zero filter; this is the
 selected zero policy. A company with no available filing is excluded, not
@@ -68,8 +68,8 @@ reasons. No new financial data is fetched from the internet by the screener.
 Historical annual-report availability still has the limitations of the data
 layer; this module is not a survivorship-free research universe or backtest.
 
-Tega's reported financials precede the Molycop acquisition. The screener uses
-those reported statements, not the Tega-Molycop pro-forma model or DCF estimates.
+Tega's reported financials precede its Molycop acquisition, so the screener
+reflects the company before that deal.
 Company-specific accounting definitions remain relevant to comparisons.
 
 ## Supported metrics
@@ -104,4 +104,4 @@ python scripts/run_screener.py --as-of 2026-09-28
 ```
 
 Implementation lives in `src/equity_analytics/screening/`. The Windows launcher
-calls the same entry point as the CLI. No DCF assumptions are used for screening.
+calls the same entry point as the CLI.

@@ -1,14 +1,16 @@
-"""Validate inputs before calculation; surface differences instead of plugging them."""
+"""Reconcile complete reported statements before they enter the database.
+
+Every balance-sheet, cash-flow and disclosure identity is checked; differences
+are reported, never plugged.
+"""
 
 from __future__ import annotations
 
-import json
 from datetime import date
 from math import isfinite
-from pathlib import Path
 
 
-class ModelInputError(ValueError):
+class ReportedStatementError(ValueError):
     """An input is invalid, incomplete, or fails an accounting reconciliation."""
 
 
@@ -88,50 +90,13 @@ TOTALS = {
     "accrued_term_interest",
     "accrued_short_term_interest",
 }
-SERIES = {
-    "revenue_growth",
-    "ebitda_margin",
-    "receivable_days",
-    "inventory_pct_revenue",
-    "payables_pct_revenue",
-    "cash_capex_pct_revenue",
-    "term_principal_repayment",
-    "lease_principal_repayment",
-    "new_lease_assets",
-}
-RATES = {
-    "term_interest_rate",
-    "revolver_interest_rate",
-    "lease_interest_rate",
-    "tax_rate",
-    "dividend_payout_ratio",
-    "tangible_capex_share",
-    "commissioning_fraction",
-}
-SCALARS = {
-    "minimum_cash",
-    "revolver_limit",
-    "new_ppe_life_years",
-    "new_intangible_life_years",
-    "new_rou_life_years",
-    "joint_venture_profit",
-    "joint_venture_dividend",
-}
-DCF_KEYS = {
-    "wacc",
-    "terminal_growth",
-    "terminal_roic",
-    "joint_venture_value",
-    "investment_property_value",
-    "noncontrolling_interest_value",
-}
 ROUNDING_TOLERANCE = 0.02  # Source amounts are rounded to INR 0.01 million.
 
 
 def keys(obj: object, required: set[str], name: str) -> None:
     if not isinstance(obj, dict) or obj.keys() != required:
         actual = set(obj) if isinstance(obj, dict) else set()
-        raise ModelInputError(
+        raise ReportedStatementError(
             f"{name}: missing={sorted(required - actual)}, "
             f"unknown={sorted(actual - required)}"
         )
@@ -141,37 +106,10 @@ def number(
     value: object, name: str, low: float | None = None, high: float | None = None
 ) -> float:
     if type(value) not in (int, float) or not isfinite(value):
-        raise ModelInputError(f"{name}: expected a finite number")
+        raise ReportedStatementError(f"{name}: expected a finite number")
     if (low is not None and value < low) or (high is not None and value > high):
-        raise ModelInputError(f"{name}: outside permitted range [{low}, {high}]")
+        raise ReportedStatementError(f"{name}: outside permitted range [{low}, {high}]")
     return float(value)
-
-
-def _pairs(pairs: list) -> dict:
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ModelInputError(f"duplicate JSON key: {key}")
-        result[key] = value
-    return result
-
-
-def _constant(value: str) -> None:
-    raise ModelInputError(f"non-finite JSON constant: {value}")
-
-
-def load_json(path: str | Path) -> dict:
-    try:
-        result = json.loads(
-            Path(path).read_text(encoding="utf-8-sig"),
-            object_pairs_hook=_pairs,
-            parse_constant=_constant,
-        )
-    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
-        raise ModelInputError(f"cannot load {path}: {exc}") from exc
-    if not isinstance(result, dict):
-        raise ModelInputError("input must be a JSON object")
-    return result
 
 
 def _dates(value: object, name: str) -> date:
@@ -181,7 +119,7 @@ def _dates(value: object, name: str) -> date:
             raise ValueError
         return parsed
     except (TypeError, ValueError) as exc:
-        raise ModelInputError(f"{name}: expected YYYY-MM-DD") from exc
+        raise ReportedStatementError(f"{name}: expected YYYY-MM-DD") from exc
 
 
 def _numeric_map(
@@ -208,12 +146,12 @@ def reconcile_history(case: dict) -> list[dict]:
     """Return all audit residuals, including rounding; reject failed checks."""
     version = case.get("schema_version")
     if type(version) is not int or version not in (1, 2):
-        raise ModelInputError("supported statement schema versions are 1 and 2")
+        raise ReportedStatementError("supported statement schema versions are 1 and 2")
     base_year = case.get("base_year")
     if type(base_year) is not int or not 2000 <= base_year <= 2100:
-        raise ModelInputError("invalid base year")
+        raise ReportedStatementError("invalid base year")
     if version == 1 and base_year != 2025:
-        raise ModelInputError("schema version 1 requires FY2025")
+        raise ReportedStatementError("schema version 1 requires FY2025")
     supporting_keys = (
         {"fy2025_reconciliations", "fy2025_asset_cohorts"}
         if version == 1
@@ -243,7 +181,7 @@ def reconcile_history(case: dict) -> list[dict]:
         case["statement_basis"],
         case["data_kind"],
     ) != ("INR", "million", "consolidated", "reported"):
-        raise ModelInputError(
+        raise ReportedStatementError(
             "reported consolidated INR million statements are required"
         )
     source = case["source"]
@@ -253,16 +191,16 @@ def reconcile_history(case: dict) -> list[dict]:
         "source",
     )
     if not isinstance(source["url"], str) or not source["url"].startswith("https://"):
-        raise ModelInputError("reported data requires an HTTPS source URL")
+        raise ReportedStatementError("reported data requires an HTTPS source URL")
     published = _dates(source["published_on"], "published_on")
     if not (
         _dates(source["audit_report_date"], "audit_report_date")
         <= published
         <= _dates(case["as_of"], "as_of")
     ):
-        raise ModelInputError("source dates are inconsistent with as_of")
+        raise ReportedStatementError("source dates are inconsistent with as_of")
     if not isinstance(case["annuals"], list) or len(case["annuals"]) != 2:
-        raise ModelInputError(
+        raise ReportedStatementError(
             "two consecutive annual statements ending at base_year are required"
         )
     checks = []
@@ -295,12 +233,12 @@ def reconcile_history(case: dict) -> list[dict]:
             f"FY{year}",
         )
         if type(row["fiscal_year"]) is not int or row["fiscal_year"] != year:
-            raise ModelInputError("annuals must be ordered and end at base_year")
+            raise ReportedStatementError("annuals must be ordered and end at base_year")
         if (
             row["period_end"] != f"{year}-03-31"
             or _dates(row["period_end"], "period_end") > published
         ):
-            raise ModelInputError("invalid fiscal period/source date")
+            raise ReportedStatementError("invalid fiscal period/source date")
         for section, names in [
             ("assets", ASSETS),
             ("liabilities", LIABILITIES),
@@ -319,7 +257,7 @@ def reconcile_history(case: dict) -> list[dict]:
             for k in ["assets", "liabilities", "income", "cash_flow", "reported_totals"]
         ]
         if inc["revenue"] <= 0 or total["shares_outstanding_million"] <= 0:
-            raise ModelInputError("revenue and shares must be positive")
+            raise ReportedStatementError("revenue and shares must be positive")
         for section in ["assets", "liabilities", "equity"]:
             check(
                 f"FY{year} {section} total", sum(row[section].values()), total[section]
@@ -391,7 +329,7 @@ def reconcile_history(case: dict) -> list[dict]:
         for name, value in cf.items():
             if isinstance(value, dict):
                 if not value:
-                    raise ModelInputError(f"empty cash flow section: {name}")
+                    raise ReportedStatementError(f"empty cash flow section: {name}")
                 for label, amount in value.items():
                     number(amount, f"cash_flow.{name}.{label}")
             else:
@@ -440,7 +378,7 @@ def reconcile_history(case: dict) -> list[dict]:
     keys(rolls, expected_rolls, "reconciliations")
     for name, row in rolls.items():
         if not isinstance(row, dict) or not {"opening", "closing"} <= row.keys():
-            raise ModelInputError(f"{name}: missing opening/closing")
+            raise ReportedStatementError(f"{name}: missing opening/closing")
         for field, value in row.items():
             number(value, f"{name}.{field}")
         check(
@@ -489,11 +427,11 @@ def reconcile_history(case: dict) -> list[dict]:
     names = set()
     cohort_totals = {"ppe": 0.0, "rou_assets": 0.0, "intangibles": 0.0}
     if not isinstance(asset_cohorts(case), list):
-        raise ModelInputError("asset cohorts must be a list")
+        raise ReportedStatementError("asset cohorts must be a list")
     for row in asset_cohorts(case):
         keys(row, {"name", "account", "net_book_value"}, "asset cohort")
         if row["name"] in names or row["account"] not in cohort_totals:
-            raise ModelInputError("duplicate asset cohort or invalid account")
+            raise ReportedStatementError("duplicate asset cohort or invalid account")
         names.add(row["name"])
         cohort_totals[row["account"]] += number(row["net_book_value"], "book value", 0)
     for account, value in cohort_totals.items():
@@ -506,86 +444,11 @@ def reconcile_history(case: dict) -> list[dict]:
         _reconcile_disclosures(case, check)
     failed = [c for c in checks if not c["passed"]]
     if failed:
-        raise ModelInputError(
+        raise ReportedStatementError(
             "historical reconciliation failed: "
             + "; ".join(f"{c['name']} residual={c['residual']:.6f}" for c in failed)
         )
     return checks
-
-
-def validate_assumptions(a: dict, case: dict) -> int:
-    keys(
-        a,
-        SERIES
-        | RATES
-        | SCALARS
-        | {
-            "schema_version",
-            "label",
-            "base_year",
-            "notes",
-            "dcf",
-            "opening_remaining_life_years",
-            "sweep_excess_cash_to_revolver",
-        },
-        "assumptions",
-    )
-    if type(a["schema_version"]) is not int or a["schema_version"] != 1:
-        raise ModelInputError("assumption schema_version must be 1")
-    if type(a["base_year"]) is not int or a["base_year"] != case["base_year"]:
-        raise ModelInputError("assumption base year differs from reported history")
-    if not isinstance(a["revenue_growth"], list):
-        raise ModelInputError("revenue_growth must be an array")
-    horizon = len(a["revenue_growth"])
-    if not 1 <= horizon <= 10:
-        raise ModelInputError("forecast must cover one to ten years")
-    for name in SERIES:
-        if not isinstance(a[name], list) or len(a[name]) != horizon:
-            raise ModelInputError(f"{name}: must contain {horizon} annual values")
-        for value in a[name]:
-            number(
-                value,
-                name,
-                -0.99
-                if name == "revenue_growth"
-                else -1
-                if name == "ebitda_margin"
-                else 0,
-            )
-            if name.endswith("pct_revenue"):
-                number(value, name, 0, 2)
-            elif name == "ebitda_margin":
-                number(value, name, -1, 1)
-            elif name == "receivable_days":
-                number(value, name, 0, 730)
-    for name in RATES:
-        number(a[name], name, 0, 1)
-    for name in SCALARS:
-        number(a[name], name, None if name == "joint_venture_profit" else 0)
-        if name.endswith("life_years"):
-            number(a[name], name, 1)
-    if type(a["sweep_excess_cash_to_revolver"]) is not bool:
-        raise ModelInputError("cash sweep switch must be true or false")
-    if a["revolver_limit"] < case["annuals"][-1]["liabilities"]["revolver"]:
-        raise ModelInputError("revolver limit is below the opening balance")
-    lives = a["opening_remaining_life_years"]
-    keys(lives, {r["name"] for r in asset_cohorts(case)}, "remaining lives")
-    for name, life in lives.items():
-        if name == "ppe_land":
-            if life is not None:
-                raise ModelInputError("owned land must have null remaining life")
-        else:
-            number(life, f"remaining life {name}", 1)
-    keys(a["dcf"], DCF_KEYS, "dcf")
-    for name, value in a["dcf"].items():
-        number(value, f"dcf.{name}", 0)
-    d = a["dcf"]
-    if not (
-        d["terminal_growth"] < d["wacc"] <= 1
-        and d["terminal_growth"] < d["terminal_roic"] <= 1
-    ):
-        raise ModelInputError("WACC and terminal ROIC must exceed growth and be <= 1")
-    return horizon
 
 
 def _reconcile_disclosures(case, check):
@@ -796,3 +659,88 @@ def _reconcile_disclosures(case, check):
             current_liabilities,
             tt["current_liabilities"],
         )
+
+
+# Companies whose full reported statements (the "base_year" schema) are stored.
+TICKERS = {"Tega Industries Limited": "TEGA.NS"}
+
+
+def financial_history_payload(case):
+    """Turn reconciled full statements into the ratio module's history schema."""
+    ticker = TICKERS.get(case.get("company"))
+    if ticker is None:
+        raise ReportedStatementError(
+            "No ticker is registered for this company's full statements; "
+            "use the normalized financial-history schema instead"
+        )
+    reconcile_history(case)
+    source = case["source"]
+    source_id = f"{ticker.split('.')[0].lower()}_ar_{case['base_year']}"
+    annuals = []
+    for row in case["annuals"]:
+        inc, a, li, eq, cf, total = [
+            row[k]
+            for k in (
+                "income",
+                "assets",
+                "liabilities",
+                "equity",
+                "cash_flow",
+                "reported_totals",
+            )
+        ]
+        annuals.append(
+            {
+                "fiscal_year": row["fiscal_year"],
+                "period_end": row["period_end"],
+                "source_id": source_id,
+                "revenue": inc["revenue"],
+                "ebit": inc["operating_ebit"],
+                "depreciation_amortisation": inc["depreciation_amortisation"],
+                "net_income": inc["net_income"],
+                "net_income_to_owners": inc["net_income"],
+                "finance_costs": inc["finance_cost"],
+                "total_assets": total["assets"],
+                "total_liabilities": total["liabilities"],
+                "total_equity": total["equity"],
+                "equity_to_owners": total["equity"] - eq["noncontrolling_interest"],
+                "current_assets": total["current_assets"],
+                "current_liabilities": total["current_liabilities"],
+                "cash_and_equivalents": a["cash"],
+                "total_debt": li["term_debt"] + li["revolver"] + li["leases"],
+                "operating_cash_flow": cf["operating_total"],
+                "capex": -cf["investing"]["capital_asset_purchases"],
+                "notes": (
+                    "Derived from complete reported statements. EBIT excludes "
+                    "other income and JV profit; debt includes leases."
+                ),
+            }
+        )
+    return {
+        "schema_version": 1,
+        "company": {
+            "name": case["company"],
+            "ticker": ticker,
+            "currency": "INR",
+            "financial_unit": "million",
+            "statement_basis": "consolidated",
+            "data_kind": "reported",
+        },
+        "as_of": case["as_of"],
+        "sources": [
+            {
+                "source_id": source_id,
+                "title": source["title"],
+                "published_on": source["published_on"],
+                "url": source["url"],
+                "locator": source["locators"]["balance_sheet"]
+                + "; "
+                + source["locators"]["cash_flow"],
+            }
+        ],
+        "annuals": annuals,
+        "notes": (
+            "Reported history, derived from the reconciled full statements. "
+            "No forecast values. Returns use average balances."
+        ),
+    }

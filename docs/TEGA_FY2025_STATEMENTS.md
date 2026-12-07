@@ -1,8 +1,7 @@
 # FY24/FY25 reported history: sources and reconciliation
 
-These statements are used for historical financial analysis. For the current
-combined model, see [the FY26 statements](TEGA_FY2026_STATEMENTS.md) and
-[the pro-forma method](TEGA_PRO_FORMA_CONSOLIDATION.md).
+These statements are used for historical financial analysis. For the latest
+year, see [the FY26 statements](TEGA_FY2026_STATEMENTS.md).
 
 ## Primary data source
 
