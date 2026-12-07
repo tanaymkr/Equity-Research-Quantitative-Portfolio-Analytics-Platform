@@ -1,9 +1,9 @@
-# FY26 statements: source, reconciliation and model connections
+# FY26 statements: source, reconciliation and loading
 
 The complete FY2025/FY2026 consolidated income statements, balance sheets and
 cash-flow statements now live in `examples/tega_fy2026_reported_statements.json`.
 FY2025 is the comparative column of the FY2025-26 report. The reported statements
-are separate from all forecast assumptions.
+contain no forecast assumptions.
 
 Source: [Tega Industries Annual Report 2025-26](https://www.tegaindustries.com/assets/pdfs/int/2026/20260828_105759.pdf),
 audited 29 May 2026 and published 28 August 2026. All financial amounts below are
@@ -58,57 +58,23 @@ from reported earnings. Forecast operating margins are explicit assumptions.
 
 ## Where the numbers flow
 
-`tega_fy2026_reported_statements.json` feeds both active paths:
-
-1. **Default acquisition valuation:** `run_tega_model.py` resolves the statement
-   file referenced in `tega_molycop_facts.json`, runs all historical checks and
-   derives the legacy annual inputs. These drive segment revenue, opening cash,
-   debt, working capital, asset balances, nonoperating assets and issued shares.
-   There is no second, editable copy of the FY26 figures in the acquisition
-   facts file. A missing or unreconciled statement file stops the run.
-2. **Financial ratios:** the ratio module accepts the same complete
-   statement file, validates it, and derives its inputs without a second editable
-   FY26 dataset.
+`tega_fy2026_reported_statements.json` is loaded into the financial-statement
+database. The loader (`financials/reported.py`) runs every reconciliation check
+on the full statements and derives the ratio inputs from them, so there is no
+second, editable copy of the FY26 figures. A statement file that does not
+reconcile is rejected.
 
 ## Run and read
 
-With Python 3.11+, double-click `scripts/Run_Tega_Model.bat`. Open
-`outputs/tega_molycop/report.html` and choose **Complete FY26 statements**.
-
-The committed example can be read without Python:
-`examples/tega_molycop_reports/historical_statements.html`.
-It includes every statement row, supporting reconciliations and source locations.
-`historical_checks.json` contains the calculated residuals;
-`reported_statements_used.json` is the exact statement snapshot used.
-
-From a terminal in the repository folder (the second command needs
-`pip install -e .`):
+From a terminal in the repository folder, after `pip install -e .`:
 
 ```bash
-python scripts/run_tega_model.py
+python scripts/run_data_pipeline.py
 python -m equity_analytics.financials examples/tega_fy2026_reported_statements.json --output-dir outputs/history-tega-fy2026
 ```
 
-Audited FY24/FY25 source files remain available for historical analysis;
-FY26 actuals are the current model's historical foundation.
-
-## Effect on the acquisition DCF
-
-The FY26 inputs used by the acquisition DCF are read from this one reconciled
-source, which also supplies the full statements and supporting schedules.
-Nothing is fitted to the share price.
-
-The acquisition valuation is still dated 30 June 2026, using reviewed disclosures
-through 11 September 2026. March actuals do not establish June closing cash,
-acquired working capital, preference-return economics or final purchase accounting.
-Those estimates remain labeled. A complete statutory forecast of the acquired
-group's balance sheet is still outside the available source detail.
+Audited FY24/FY25 source files remain available for historical analysis.
 
 ## Currency
 
-The combined model uses INR million throughout. USD-origin acquisition figures
-use INR94.97 per US dollar, the Indian market close on 2 September 2026
-[reported by Reuters](https://www.reuters.com/world/india/rbis-bid-lift-indian-rupee-put-test-by-oil-us-yields-2026-09-02/)
-(a market closing rate, not an FBIL reference rate). Reported INR statements
-are not converted. The rate is adjustable under `pro_forma` in the assumptions,
-and changing it changes the combined DCF values.
+Reported figures are in INR million and are not converted.

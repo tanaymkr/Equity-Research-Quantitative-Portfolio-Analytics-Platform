@@ -53,10 +53,6 @@ keys are enabled on each connection. Writes use one transaction per input.
    are conservative to the imported sources; they do not claim exhaustive
    information availability. Fiscal-year-end changes need an explicit adapter.
 
-The original Tega acquisition valuation is a separate research case with a
-June valuation date and September research cutoff. Loading its reported
-history into SQL does not make that forecast a point-in-time backtest.
-
 ## Repeatability and rejection behavior
 
 The loader validates source JSON through the existing financial contracts,
