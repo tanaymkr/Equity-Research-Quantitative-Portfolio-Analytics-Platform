@@ -21,12 +21,15 @@ Built by [Tanay Malekar](https://github.com/tanaymkr).
   immutable lists with a guard against survivorship bias; daily prices for
   all 100 members and the index from April 2021.
 - **Data-quality auditing.** Automated calendar checks and an audit of the
-  vendor data that found unadjusted demergers, a mis-dated split and
-  placeholder rows on market holidays ([findings](docs/guides/universe.md#price-data-problems-found-in-the-first-nifty-100-download)).
+  vendor data that found unadjusted demergers, a mis-dated bonus adjustment
+  and placeholder rows on market holidays ([findings](docs/guides/universe.md#price-data-problems-found-in-the-first-nifty-100-download)).
+  The corporate-action errors are corrected with sourced factors, each checked
+  against the vendor series before it is applied
+  ([method](docs/guides/price-data.md#corporate-action-corrections)).
 - **Fundamental analysis and screening.** Growth, margins, returns on
   capital, leverage and cash conversion from dated statements, with a
   configurable screener.
-- **Tested.** 128 automated tests run in continuous integration on every push.
+- **Tested.** 144 automated tests run in continuous integration on every push.
 
 ## Screenshots
 
@@ -46,8 +49,8 @@ Built by [Tanay Malekar](https://github.com/tanaymkr).
 | Screening | ✅&nbsp;Done | Configurable filters on dated fundamentals |
 | Price data | ✅&nbsp;Done | Immutable price snapshots, corporate actions, benchmark-calendar returns |
 | Research universe | ✅&nbsp;Done | Nifty 100 dated membership, company master, survivorship guard |
-| Corporate-action corrections | 🔜&nbsp;Next | Vedanta and Tata Motors demergers, Trent split |
-| Momentum study | ⏳&nbsp;Planned | Signal, information coefficient, quintile spreads, backtest with costs |
+| Corporate-action corrections | ✅&nbsp;Done | Sourced factors for the Vedanta and Tata Motors demergers and the Trent bonus, verified against the vendor series |
+| Momentum study | 🔜&nbsp;Next | Signal, information coefficient, quintile spreads, backtest with costs |
 | Momentum index | ⏳&nbsp;Planned | Written methodology, daily index levels, turnover |
 | Portfolio construction and risk | ⏳&nbsp;Planned | Weighting schemes, optimiser, VaR / Expected Shortfall, stress tests |
 | Value and quality factors | ⏳&nbsp;Planned | Needs fundamentals for the whole universe |
@@ -167,6 +170,6 @@ notebooks/       walkthrough of the ratio engine
 - Index membership is recorded from October 2026. Earlier periods need
   historical lists before a backtest can be called survivorship-free.
 - Vendor price history reflects later adjustments, so it is not
-  point-in-time; known errors are documented and will be corrected before
-  signals are built.
+  point-in-time. Known corporate-action errors are corrected; others may
+  remain undetected.
 - Nothing here is investment advice.

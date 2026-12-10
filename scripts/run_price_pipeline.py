@@ -8,6 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+from equity_analytics.market.corrections import apply_corrections, load_corrections
 from equity_analytics.market.report import write_report
 from equity_analytics.market.returns import compare_returns
 from equity_analytics.market.store import (
@@ -22,6 +23,12 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--config", type=Path, default=ROOT / "examples/market_config.json"
+    )
+    parser.add_argument(
+        "--corrections",
+        type=Path,
+        default=ROOT / "examples/price_corrections.json",
+        help="Sourced corporate-action corrections applied when prices are read",
     )
     parser.add_argument("--db", type=Path, default=ROOT / "outputs/data/market.sqlite")
     parser.add_argument("--output", type=Path, default=ROOT / "outputs/prices")
@@ -42,6 +49,7 @@ def main(argv=None):
         ids = [i["instrument_id"] for i in c["instruments"]]
         if len(ids) != len(set(ids)) or c["benchmark_id"] not in ids:
             raise ValueError("Config requires unique IDs and an included benchmark")
+        corrections = load_corrections(args.corrections)
         paths = args.imports or []
         if args.download:
             payloads = []
@@ -67,6 +75,10 @@ def main(argv=None):
         for expected, snapshot in zip(c["instruments"], snapshots, strict=True):
             if expected != snapshot["instrument"]:
                 raise ValueError("Configured instrument differs from stored metadata")
+        applied = []
+        for n, snapshot in enumerate(snapshots):
+            snapshots[n], records = apply_corrections(snapshot, corrections)
+            applied.extend(records)
         result = compare_returns(
             snapshots,
             c["benchmark_id"],
@@ -74,7 +86,10 @@ def main(argv=None):
             end=c["end_exclusive"],
             basis=c["return_basis"],
         )
+        result["price_corrections"] = applied
         report = write_report(result, snapshots, args.output)
+        for row in applied:
+            print("Correction", row["instrument_id"], row["field"], row["status"])
         print("Report:", report)
         for row in result["summaries"]:
             print(
