@@ -20,7 +20,7 @@ and each produces a result that can be read on its own.
 | Stage | Work | Result |
 | --- | --- | --- |
 | 0. Clean-up | Remove the company valuation code; add pandas and NumPy; README states only what exists | Done |
-| 1. Corporate actions | Correct the unadjusted Vedanta and Tata Motors demergers and the mis-dated Trent split | Trustworthy adjusted prices |
+| 1. Corporate actions | Sourced corrections for the Vedanta and Tata Motors demergers and the Trent bonus issue, checked against the vendor series before they are applied | Done |
 | 2. Momentum | Signal construction (winsorised, standardised), information coefficient, quintile spreads, signal decay; then a backtest with transaction costs and a held-back test period | Momentum study |
 | 3. Momentum index | Written methodology (eligibility, selection, weighting, caps, rebalance dates), daily index levels, turnover, comparison with the Nifty 100 | Index methodology and levels |
 | 4. Low volatility | Second price-based factor, analysed the same way | Factor comparison |

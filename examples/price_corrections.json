@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "tolerance": 0.1,
+  "notes": "Corrections for corporate actions that Yahoo Finance did not adjust, found by the October 2026 Nifty 100 price audit. Each factor multiplies every price before apply_before. Factors are computed from the inputs below; see src/equity_analytics/market/corrections.py for the rules and the check against the vendor series.",
+  "corrections": [
+    {
+      "instrument_id": "TMPV",
+      "event": "demerger",
+      "ex_date": "2025-10-14",
+      "apply_before": "2025-10-14",
+      "inputs": {
+        "previous_close": 660.75,
+        "spos_price": 400.0
+      },
+      "description": "Tata Motors demerged its commercial-vehicle business (1 TMCV share per share held). The remaining passenger-vehicle company was renamed Tata Motors Passenger Vehicles (TMPV).",
+      "sources": [
+        {
+          "title": "Upstox: Tata Motors demerger: Why is the stock down 40% from previous close? (14 October 2025)",
+          "url": "https://upstox.com/news/market-news/stocks/tata-motors-demerger-why-stock-is-down-40-from-previous-close-all-you-need-to-know/article-182991"
+        },
+        {
+          "title": "Autocar Professional: Tata Motors stock adjusts to demerger; shares of PV unit start trading at Rs 400 (14 October 2025)",
+          "url": "https://www.autocarpro.in/news/tata-motors-stock-adjusts-to-demerger-shares-of-pv-unit-start-trading-at-rs-400-129224"
+        }
+      ]
+    },
+    {
+      "instrument_id": "VEDL",
+      "event": "demerger",
+      "ex_date": "2026-04-30",
+      "apply_before": "2026-04-30",
+      "inputs": {
+        "previous_close": 773.6,
+        "spos_price": 289.5
+      },
+      "description": "Vedanta demerged four businesses (1 share of each resulting company per share held). Record date 1 May 2026, a market holiday, so 30 April 2026 was the ex-date.",
+      "sources": [
+        {
+          "title": "NSE circular: Special Pre-Open Session of Vedanta Limited (VEDL) on 30 April 2026",
+          "url": "https://nsearchives.nseindia.com/content/circulars/CMTR73856.pdf"
+        },
+        {
+          "title": "Upstox: Vedanta shares tumble over 60% in special session on demerger ex-date (30 April 2026)",
+          "url": "https://upstox.com/news/market-news/stocks/vedanta-shares-tumble-over-60-in-special-session-on-demerger-ex-date-here-s-why-the-fall-isn-t-what-it-seems/article-192967/"
+        }
+      ]
+    },
+    {
+      "instrument_id": "TRENT",
+      "event": "bonus",
+      "ex_date": "2026-06-04",
+      "apply_before": "2026-01-01",
+      "inputs": {
+        "shares_held": 2,
+        "bonus_shares": 1
+      },
+      "description": "1:2 bonus issue (one bonus share for every two held), ex-date 4 June 2026. Yahoo adjusted prices from 1 January 2026 but not before, leaving a false one-day fall on 1 January 2026, so the correction is applied before that date.",
+      "sources": [
+        {
+          "title": "Angel One: Trent bonus issue and dividend 2026, revised record date and ex-bonus date 4 June 2026",
+          "url": "https://www.angelone.in/news/stocks/trent-bonus-issue-and-dividend-2026-check-record-dates-eligibility-and-key-details"
+        },
+        {
+          "title": "Trendlyne: Trent corporate actions (bonus 1:2, ex-date 4 June 2026)",
+          "url": "https://trendlyne.com/equity/corporate-actions/TRENT/1412/trent-ltd/"
+        }
+      ]
+    }
+  ]
+}
